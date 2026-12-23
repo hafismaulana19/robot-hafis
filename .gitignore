@@ -1,0 +1,23 @@
+# Hasil build ROS 2 (colcon)
+build/
+install/
+log/
+
+# Data rekaman robot (ukuran besar, tidak disimpan di Git)
+*.bag
+*.db3
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Rahasia dan pengaturan lokal
+.env
+
+# Editor dan sistem operasi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
