@@ -1,0 +1,26 @@
+name: robot-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit-test:
+    name: Unit test PID (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode dari repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instal pytest
+        run: pip install pytest
+
+      - name: Jalankan unit test
+        run: pytest ros2_ws/src/robot_control/test -v
