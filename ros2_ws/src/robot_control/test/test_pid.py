@@ -54,3 +54,47 @@ def test_parameter_tidak_valid():
         PID(1.0, 0.0, 0.0, out_min=5.0, out_max=-5.0)
     with pytest.raises(ValueError):
         PID(1.0, 0.0, 0.0).update(1.0, 0.0, 0.0)
+
+
+# ---------------------------------------------------------------------------
+# Unit test anti-windup
+# ---------------------------------------------------------------------------
+
+def test_tanpa_anti_windup_integral_terus_menumpuk():
+    pid = PID(kp=0.0, ki=1.0, kd=0.0, out_min=-1.0, out_max=1.0,
+              anti_windup=False)
+    for _ in range(100):
+        pid.update(10.0, 0.0, 0.1)         # output mentok di 1.0
+    # integral terus bertambah walaupun output sudah tersaturasi
+    assert pid.integral == pytest.approx(100.0)
+
+
+def test_anti_windup_menahan_integral_saat_saturasi():
+    pid = PID(kp=0.0, ki=1.0, kd=0.0, out_min=-1.0, out_max=1.0,
+              anti_windup=True)
+    for _ in range(100):
+        out = pid.update(10.0, 0.0, 0.1)
+    assert out == pytest.approx(1.0)
+    # integral berhenti tepat sebelum output melewati batas
+    assert pid.integral <= 1.0
+
+
+def test_anti_windup_cepat_lepas_dari_saturasi():
+    """Setelah error berbalik tanda, output harus segera turun dari batas."""
+    hasil = {}
+    for aw in (False, True):
+        pid = PID(kp=0.0, ki=1.0, kd=0.0, out_min=-1.0, out_max=1.0,
+                  anti_windup=aw)
+        for _ in range(100):
+            pid.update(10.0, 0.0, 0.1)     # fase saturasi
+        hasil[aw] = pid.update(0.0, 10.0, 0.1)  # error berbalik: -10
+    assert hasil[False] == pytest.approx(1.0)   # masih tertahan di batas atas
+    assert hasil[True] < 1.0                    # sudah turun dari batas
+
+
+def test_integral_tetap_berjalan_saat_tidak_saturasi():
+    pid = PID(kp=0.0, ki=1.0, kd=0.0, out_min=-100.0, out_max=100.0,
+              anti_windup=True)
+    pid.update(1.0, 0.0, 0.5)
+    out = pid.update(1.0, 0.0, 0.5)
+    assert out == pytest.approx(1.0)
